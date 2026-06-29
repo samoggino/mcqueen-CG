@@ -1,0 +1,48 @@
+# McQueen: progetto di Computer Graphics 🚧
+
+Applicazione 3D interattiva in **WebGL**, scritta in JavaScript e GLSL senza motori grafici, per l'esame di
+**Computer Graphics** della laurea magistrale (Università di Bologna, A.A. 2025/2026).
+
+> **Lavori in corso.** Il progetto è in sviluppo: qui sotto c'è quello che funziona oggi e quello che manca.
+
+## Cosa c'è
+
+- Un modello di Saetta McQueen, **diviso in Blender** in più mesh (carrozzeria, fondo, pneumatico,
+  cerchione, bullone) e caricato da file **OBJ**.
+- Le quattro ruote sono istanze della stessa mesh, ognuna con i suoi **5 bulloni**.
+- **Texture** su tutti i pezzi e illuminazione con una **luce direzionale** negli shader.
+- **Telecamera in stile Blender**: orbita, pan e zoom con mouse, touchpad e rotella, in proiezione
+  prospettica.
+- **Pannello di controllo** (dat.GUI) per sollevare l'auto con il cric, far girare le ruote e spostare la
+  luce.
+
+## Cosa manca
+
+Il progetto deve arrivare a soddisfare tutte le richieste della [specifica](SPECIFICA.md):
+
+- interazione con i singoli bulloni: la struttura dati per svitarli uno per uno è pronta, l'interazione no;
+- comandi da tastiera e gestione degli eventi touch su dispositivi mobili;
+- texture con una foto dell'autore;
+- una tecnica di resa avanzata da attivare e disattivare dal menu, per esempio le ombre.
+
+## Struttura
+
+| Percorso | Contenuto |
+|---|---|
+| `index.html` | Pagina, canvas e shader GLSL (vertex e fragment) |
+| `app.js` | Avvio: contesto WebGL, programma degli shader, caricamento della scena |
+| `src/scene.js` | Caricamento di mesh e texture, stato della scena, pannello di controllo |
+| `src/renderer.js` | Ciclo di rendering e matrici di trasformazione dei pezzi |
+| `src/camera.js` | Telecamera e input del puntatore |
+| `lib/` | Librerie fornite dal corso (`webgl-utils`, `m4`, `glm_utils`, `dat.gui`) |
+| `blender/` | File Blender, modelli OBJ esportati e texture |
+
+## Avvio
+
+Il browser non carica i file OBJ e le texture da `file://`, quindi serve un server locale:
+
+```sh
+python3 -m http.server
+```
+
+e poi si apre http://localhost:8000 in Chrome.
