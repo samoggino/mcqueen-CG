@@ -2,6 +2,7 @@
 
 // --- STATO DELLA SCENA ---
 var meshCarrozzeria = null, textureCarrozzeria = null;
+var meshOcchi = null, textureOcchi = null;
 var meshFondo = null, textureFondo = null;
 
 // Componenti della ruota sdoppiate + Bullone singolo
@@ -9,7 +10,7 @@ var meshRuotaGomma = null, textureRuotaGomma = null;
 var meshRuotaCerchio = null, textureRuotaCerchio = null;
 var meshBullone = null, textureBullone = null;
 
-// Contatore aggiornato a 5 asset totali
+// Contatore degli asset caricati (6 in totale)
 var _assetsLoaded = 0;
 
 var settings = {
@@ -79,27 +80,55 @@ var statoBulloni = [
 ];
 
 // --- CARICAMENTO ASSET ---
-function loadObjAndTexture(objUrl, imgUrl, callback) {
+// capovolgi: true se le coordinate V del file OBJ partono dal basso dell'immagine.
+// WebGL mette la prima riga del PNG (quella in alto) a V = 0, quindi in quel caso va ribaltata.
+function loadTexture(imgUrl, capovolgi, callback) {
+    var texture = gl.createTexture();
+    var image = new Image();
+    image.onload = function () {
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, capovolgi);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        callback(texture);
+    };
+    image.src = imgUrl;
+}
+
+function loadObjAndTexture(objUrl, imgUrl, capovolgi, callback) {
     glm.loadOBJ(objUrl, function (mesh) {
         glm.initMeshBuffers(gl, mesh);
-
-        var texture = gl.createTexture();
-        var image = new Image();
-        image.src = imgUrl;
-        image.onload = function () {
-            gl.bindTexture(gl.TEXTURE_2D, texture);
-            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        loadTexture(imgUrl, capovolgi, function (texture) {
             callback(mesh, texture);
-        };
+        });
     });
+}
+
+// Sposta in una nuova mesh le facce che usano un certo materiale, per dare loro un'altra texture.
+// I vertici restano condivisi. La faccia 0 e' un segnaposto: glm conta le facce da 1.
+function separaMateriale(mesh, nomeMateriale) {
+    var usaMateriale = function (face, i) {
+        return i > 0 && mesh.materials[face.material].name === nomeMateriale;
+    };
+    var facce = [mesh.face[0]].concat(mesh.face.filter(usaMateriale));
+    var nuova = {
+        vert: mesh.vert, normal: mesh.normal, textCoords: mesh.textCoords,
+        face: facce, nface: facce.length - 1
+    };
+    mesh.face = mesh.face.filter(function (face, i) { return !usaMateriale(face, i); });
+    mesh.nface = mesh.face.length - 1;
+
+    // Ricrea i buffer delle due mesh con le facce aggiornate
+    glm.initMeshBuffers(gl, mesh);
+    glm.initMeshBuffers(gl, nuova);
+    return nuova;
 }
 
 function checkIfReady() {
     _assetsLoaded++;
-    if (_assetsLoaded >= 5) { // Ora attende tutti e 5 i file OBJ
+    if (_assetsLoaded >= 6) { // Attende i 5 file OBJ e la texture degli occhi
         document.getElementById("loading").style.display = "none";
         requestAnimationFrame(render);
     }
@@ -110,17 +139,26 @@ function loadScene() {
     loadObjAndTexture(
         'blender/source/scocca.obj',
         'blender/textures/Mainbodycoloras1.png',
+        true,
         function (mesh, tex) {
             meshCarrozzeria = mesh;
             textureCarrozzeria = tex;
+            meshOcchi = separaMateriale(mesh, 'mcq_eye.001');
             checkIfReady();
         }
     );
 
-    // 2. Fondo
+    // Occhi (sul parabrezza): fanno parte della scocca ma hanno una texture propria
+    loadTexture('blender/textures/Maineyespaint.png', true, function (tex) {
+        textureOcchi = tex;
+        checkIfReady();
+    });
+
+    // 2. Fondo (usa la stessa immagine della scocca)
     loadObjAndTexture(
         'blender/source/fondo.obj',
-        'blender/textures/Maintyrepaint.png',
+        'blender/textures/Mainbodycoloras1.png',
+        true,
         function (mesh, tex) {
             meshFondo = mesh;
             textureFondo = tex;
@@ -131,7 +169,8 @@ function loadScene() {
     // 3. Pneumatico (Gomma)
     loadObjAndTexture(
         'blender/source/pneumatico.obj',
-        'blender/textures/mcqueentyrelycolor.png',
+        'blender/textures/Maintyrepaint.png',
+        false,
         function (mesh, tex) {
             meshRuotaGomma = mesh;
             textureRuotaGomma = tex;
@@ -143,6 +182,7 @@ function loadScene() {
     loadObjAndTexture(
         'blender/source/cerchione.obj',
         'blender/textures/Maintyrepaint.png',
+        false,
         function (mesh, tex) {
             meshRuotaCerchio = mesh;
             textureRuotaCerchio = tex;
@@ -154,6 +194,7 @@ function loadScene() {
     loadObjAndTexture(
         'blender/source/bullone.obj',
         'blender/textures/Maintyrepaint.png',
+        false,
         function (mesh, tex) {
             meshBullone = mesh;
             textureBullone = tex;

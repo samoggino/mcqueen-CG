@@ -62,6 +62,10 @@ function render(time) {
     gl.uniform1i(u_textureLoc, 0);
     glm.drawMesh(gl, meshCarrozzeria, program);
 
+    // Occhi: stesse matrici della carrozzeria, texture diversa
+    gl.bindTexture(gl.TEXTURE_2D, textureOcchi);
+    glm.drawMesh(gl, meshOcchi, program);
+
     // --- 2. FONDO ---
     gl.uniformMatrix4fv(u_matrixLoc, false, matrix);
     gl.uniformMatrix4fv(u_worldLoc, false, carrozzeriaMatrix);
