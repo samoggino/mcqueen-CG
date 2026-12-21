@@ -3,6 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Pit Stop Simulator - Esame WebGL</title>
     <style>
         body {
@@ -15,6 +16,8 @@
             display: block;
             width: 100vw;
             height: 100vh;
+            height: 100dvh;       /* esclude la barra degli indirizzi sui telefoni */
+            touch-action: none;   /* i gesti sul canvas li gestisce l'applicazione, non il browser */
         }
 
         #loading {
@@ -32,6 +35,16 @@
             color: white;
             font: 13px/1.6 sans-serif;
             pointer-events: none;
+        }
+
+        .con-touch {
+            display: none;
+        }
+
+        /* Il dispositivo principale e' un dito: mostra i comandi touch */
+        @media (pointer: coarse) {
+            .con-mouse { display: none; }
+            .con-touch { display: block; }
         }
     </style>
 
@@ -101,13 +114,21 @@
     <div id="loading">Caricamento asset in corso...</div>
     <canvas id="glcanvas"></canvas>
     <div id="comandi">
-        <b>Clic su un bullone</b>: svita / riavvita<br>
-        <b>B</b>: svita / riavvita tutti<br>
-        <b>Spazio</b>: ruote in moto<br>
-        <b>W / S</b>: alza / abbassa il cric<br>
-        <b>Frecce</b> o trascinamento: ruota la vista<br>
-        <b>+ / -</b> o rotella: zoom<br>
-        <b>R</b>: vista iniziale
+        <div class="con-mouse">
+            <b>Clic su un bullone</b>: svita / riavvita<br>
+            <b>B</b>: svita / riavvita tutti<br>
+            <b>Spazio</b>: ruote in moto<br>
+            <b>W / S</b>: alza / abbassa il cric<br>
+            <b>Frecce</b> o trascinamento: ruota la vista<br>
+            <b>+ / -</b> o rotella: zoom<br>
+            <b>R</b>: vista iniziale
+        </div>
+        <div class="con-touch">
+            <b>Tocco su un bullone</b>: svita / riavvita<br>
+            <b>Un dito</b>: ruota la vista<br>
+            <b>Due dita</b>: zoom e spostamento<br>
+            Cric, ruote e luce: <b>Open Controls</b>
+        </div>
     </div>
 </body>
 

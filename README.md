@@ -17,12 +17,12 @@ Applicazione 3D interattiva in **WebGL**, scritta in JavaScript e GLSL senza mot
   luce.
 - **Bulloni interattivi**: un clic svita o riavvita il singolo bullone, con animazione.
 - **Comandi da tastiera** per vista, cric, ruote e bulloni, elencati sullo schermo.
+- **Touch**: un dito ruota la vista, due dita per zoom e spostamento, un tocco svita il bullone.
 
 ## Cosa manca
 
 Il progetto deve arrivare a soddisfare tutte le richieste della [specifica](SPECIFICA.md):
 
-- gestione degli eventi touch su dispositivi mobili;
 - texture con una foto dell'autore;
 - una tecnica di resa avanzata da attivare e disattivare dal menu, per esempio le ombre.
 

@@ -125,7 +125,7 @@ function setupBulloni(canvas) {
 
     // E' un clic solo se il puntatore non si e' spostato: altrimenti era un trascinamento
     canvas.addEventListener('pointerup', function (e) {
-        if (e.button !== 0 || e.shiftKey) return;
+        if (e.button !== 0 || e.shiftKey || _gestoMultiplo) return;
         if (Math.abs(e.clientX - inizioX) + Math.abs(e.clientY - inizioY) > 5) return;
         var bullone = trovaBullone(canvas, e, e.pointerType === 'touch' ? 0.1 : 0.06);
         if (bullone) bullone.svitato = !bullone.svitato;

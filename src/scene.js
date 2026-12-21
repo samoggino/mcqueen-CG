@@ -209,10 +209,14 @@ function setupGUI() {
     gui.add(settings, 'ruotaGomme', 0, 360).name('Gira Ruote').listen();
     gui.add(settings, 'ruoteInMoto').name('Ruote in moto').listen();
     gui.add({ bulloni: svitaRiavvitaTutti }, 'bulloni').name('Svita / riavvita tutti');
+    gui.add({ vista: resetCamera }, 'vista').name('Vista iniziale');
 
     var folderLuce = gui.addFolder('Posizione Luce');
     folderLuce.add(settings, 'luceX', -5, 5);
     folderLuce.add(settings, 'luceY', -5, 5);
     folderLuce.add(settings, 'luceZ', -5, 5);
     folderLuce.open();
+
+    // Su uno schermo stretto il pannello parte chiuso, per non coprire l'auto
+    if (window.innerWidth < 600) gui.close();
 }
