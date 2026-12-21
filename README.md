@@ -15,13 +15,14 @@ Applicazione 3D interattiva in **WebGL**, scritta in JavaScript e GLSL senza mot
   prospettica.
 - **Pannello di controllo** (dat.GUI) per sollevare l'auto con il cric, far girare le ruote e spostare la
   luce.
+- **Bulloni interattivi**: un clic svita o riavvita il singolo bullone, con animazione.
+- **Comandi da tastiera** per vista, cric, ruote e bulloni, elencati sullo schermo.
 
 ## Cosa manca
 
 Il progetto deve arrivare a soddisfare tutte le richieste della [specifica](SPECIFICA.md):
 
-- interazione con i singoli bulloni: la struttura dati per svitarli uno per uno è pronta, l'interazione no;
-- comandi da tastiera e gestione degli eventi touch su dispositivi mobili;
+- gestione degli eventi touch su dispositivi mobili;
 - texture con una foto dell'autore;
 - una tecnica di resa avanzata da attivare e disattivare dal menu, per esempio le ombre.
 
@@ -34,6 +35,7 @@ Il progetto deve arrivare a soddisfare tutte le richieste della [specifica](SPEC
 | `src/scene.js` | Caricamento di mesh e texture, stato della scena, pannello di controllo |
 | `src/renderer.js` | Ciclo di rendering e matrici di trasformazione dei pezzi |
 | `src/camera.js` | Telecamera e input del puntatore |
+| `src/input.js` | Tastiera, selezione dei bulloni e aggiornamento delle animazioni |
 | `lib/` | Librerie fornite dal corso (`webgl-utils`, `m4`, `glm_utils`, `dat.gui`) |
 | `blender/` | File Blender, modelli OBJ esportati e texture |
 

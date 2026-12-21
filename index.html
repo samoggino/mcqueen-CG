@@ -24,6 +24,15 @@
             color: white;
             font-family: sans-serif;
         }
+
+        #comandi {
+            position: absolute;
+            left: 20px;
+            bottom: 20px;
+            color: white;
+            font: 13px/1.6 sans-serif;
+            pointer-events: none;
+        }
     </style>
 
     <script src="lib/webgl-utils.js"></script>
@@ -35,6 +44,7 @@
     <script src="src/camera.js"></script>
     <script src="src/scene.js"></script>
     <script src="src/renderer.js"></script>
+    <script src="src/input.js"></script>
 
     <script id="vertex-shader" type="x-shader/x-vertex">
         attribute vec4 a_position;
@@ -90,6 +100,15 @@
 <body>
     <div id="loading">Caricamento asset in corso...</div>
     <canvas id="glcanvas"></canvas>
+    <div id="comandi">
+        <b>Clic su un bullone</b>: svita / riavvita<br>
+        <b>B</b>: svita / riavvita tutti<br>
+        <b>Spazio</b>: ruote in moto<br>
+        <b>W / S</b>: alza / abbassa il cric<br>
+        <b>Frecce</b> o trascinamento: ruota la vista<br>
+        <b>+ / -</b> o rotella: zoom<br>
+        <b>R</b>: vista iniziale
+    </div>
 </body>
 
 </html>

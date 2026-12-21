@@ -1,7 +1,36 @@
 "use strict";
 
+// Matrice modello di una ruota: posizione, rotolamento e infine specchio (il primo applicato ai vertici)
+function getMatriceRuota(i) {
+    var r = ruote[i];
+    var mat = m4.translation(r.x, r.y + settings.sollevaCric, r.z);
+    mat = m4.xRotate(mat, settings.ruotaGomme * Math.PI / 180);
+    return m4.scale(mat, r.specchio[0], r.specchio[1], r.specchio[2]);
+}
+
+// Matrice modello di un bullone: parte da quella della ruota, cosi' gira insieme ad essa
+function getMatriceBullone(i, j) {
+    var bullone = statoBulloni[i][j];
+    var mat = getMatriceRuota(i);
+
+    // Ruota attorno all'asse X fino al foro, poi si sposta dal centro verso il foro
+    mat = m4.xRotate(mat, (bullone.angolo + FASE_BULLONI) * Math.PI / 180);
+    mat = m4.translate(mat, OFFSET_BULLONE, RAGGIO_BULLONI, 0);
+
+    // Svitamento: si sfila verso l'esterno (-X) e gira mentre esce
+    mat = m4.translate(mat, -bullone.estrazione, 0, 0);
+    return m4.xRotate(mat, bullone.estrazione * 40);
+}
+
 // --- CICLO DI RENDERING ---
+var _ultimoTempo = 0;
+
 function render(time) {
+    // Secondi dall'ultimo fotogramma (al massimo 0.1, se la scheda era in secondo piano)
+    var dt = Math.min((time - _ultimoTempo) / 1000, 0.1);
+    _ultimoTempo = time;
+    aggiornaScena(dt);
+
     webglUtils.resizeCanvasToDisplaySize(gl.canvas);
     gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
 
@@ -40,59 +69,35 @@ function render(time) {
     glm.drawMesh(gl, meshFondo, program);
 
     // --- 3. RUOTE E BULLONI ---
-    var rotazioneRadianti = settings.ruotaGomme * Math.PI / 180;
-
-    var ruote = [
-        { x: 1.2, z: 2.0 },   // 0: anteriore sinistra
-        { x: -1.2, z: 2.0 },  // 1: anteriore destra
-        { x: 1.2, z: -2.0 },  // 2: posteriore sinistra
-        { x: -1.2, z: -2.0 }  // 3: posteriore destra
-    ];
-
     for (var i = 0; i < ruote.length; i++) {
-        // Calcola la matrice di base per la ruota corrente (posizione + rotazione del rotolamento)
-        var rMat = m4.identity();
-        rMat = m4.translate(rMat, 0, settings.sollevaCric, 0);
-        rMat = m4.translate(rMat, ruote[i].x, 0.4, ruote[i].z);
-        rMat = m4.xRotate(rMat, rotazioneRadianti);
+        var rMat = getMatriceRuota(i);
 
-        // Combina con la camera per ottenere la matrice finale di proiezione
+        // --- A. Disegna il Cerchione (Base metallica) ---
         matrix = m4.multiply(viewProjectionMatrix, rMat);
         gl.uniformMatrix4fv(u_matrixLoc, false, matrix);
         gl.uniformMatrix4fv(u_worldLoc, false, rMat);
-
-        // --- A. Disegna lo Pneumatico (Gomma esterna) ---
-        gl.bindTexture(gl.TEXTURE_2D, textureRuotaGomma);
-        glm.drawMesh(gl, meshRuotaGomma, program);
-
-        // --- B. Disegna il Cerchione (Base metallica) ---
         gl.bindTexture(gl.TEXTURE_2D, textureRuotaCerchio);
         glm.drawMesh(gl, meshRuotaCerchio, program);
+
+        // --- B. Disegna lo Pneumatico (Gomma esterna) ---
+        var gMat = m4.translate(rMat, OFFSET_GOMMA, 0, 0);
+        matrix = m4.multiply(viewProjectionMatrix, gMat);
+        gl.uniformMatrix4fv(u_matrixLoc, false, matrix);
+        gl.uniformMatrix4fv(u_worldLoc, false, gMat);
+        gl.bindTexture(gl.TEXTURE_2D, textureRuotaGomma);
+        glm.drawMesh(gl, meshRuotaGomma, program);
 
         // --- C. Sotto-ciclo per i 5 Bulloni della ruota corrente ---
         gl.bindTexture(gl.TEXTURE_2D, textureBullone);
 
         for (var j = 0; j < 5; j++) {
-            var bMat = m4.copy(rMat); // Copia la matrice della ruota per far girare i bulloni insieme ad essa
+            var bullone = statoBulloni[i][j];
+            var bMat = getMatriceBullone(i, j);
 
-            // 1. Ruota attorno all'asse X di 72° moltiplicati per l'indice del bullone (stella del cerchione)
-            var alpha = statoBulloni[i][j].angolo * Math.PI / 180;
-            bMat = m4.xRotate(bMat, alpha);
-
-            // 2. Sposta il bullone dal centro verso il raggio dei fori (offset provvisorio a 0.2)
-            bMat = m4.translate(bMat, 0, 0.2, 0);
-
-            // 3. Gestione interazione individuale (Hover del Mouse)
-            // Se il mouse passa sopra questo specifico bullone, diamo un feedback visivo immediato
-            if (statoBulloni[i][j].hover) {
-                bMat = m4.translate(bMat, 0.08, 0, 0); // Lo facciamo sporgere leggermente in fuori (asse X)
-                bMat = m4.xRotate(bMat, time * 0.005);  // Lo facciamo ruotare velocemente su se stesso
-            }
-
-            // 4. Gestione animazione svitamento (Estrazione progressiva)
-            if (statoBulloni[i][j].estrazione > 0) {
-                bMat = m4.translate(bMat, statoBulloni[i][j].estrazione, 0, 0);
-                bMat = m4.xRotate(bMat, statoBulloni[i][j].estrazione * 8); // Gira mentre si sfila
+            // Feedback visivo: il bullone sotto il mouse sporge un po' e gira su se stesso
+            if (bullone.hover) {
+                bMat = m4.translate(bMat, -0.03, 0, 0);
+                bMat = m4.xRotate(bMat, time * 0.005);
             }
 
             // Calcola le matrici finali per lo shader del bullone

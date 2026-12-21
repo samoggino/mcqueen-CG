@@ -22,6 +22,10 @@ function main() {
     // Setup telecamera (input mouse stile Blender)
     setupCameraInput(canvas);
 
+    // Setup tastiera e bulloni
+    setupTastiera();
+    setupBulloni(canvas);
+
     // Carica tutti gli asset della scena
     loadScene();
 }

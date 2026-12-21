@@ -6,6 +6,14 @@ var cameraPhi = 0.8;        // angolo verticale (radians)
 var cameraRadius = 15;      // distanza dal target
 var cameraTarget = [0, 0, 0]; // punto guardato
 
+// Riporta la telecamera alla vista iniziale
+function resetCamera() {
+    cameraTheta = 0.5;
+    cameraPhi = 0.8;
+    cameraRadius = 15;
+    cameraTarget = [0, 0, 0];
+}
+
 // Stato interno per il dragging
 var _camState = null;       // 'orbit', 'pan' o null
 var _camLastX = 0, _camLastY = 0;

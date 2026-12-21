@@ -15,10 +15,30 @@ var _assetsLoaded = 0;
 var settings = {
     sollevaCric: 0.0,
     ruotaGomme: 0.0,
+    ruoteInMoto: false,
     luceX: 1.0,
     luceY: 2.0,
     luceZ: 1.5
 };
+
+// --- POSIZIONE DELLE RUOTE ---
+// Centri dei passaruota, presi dal modello originale (mcforepxort1.obj).
+// La ruota esportata da Blender ha il lato esterno verso -X. Lo specchio la adatta ai due lati:
+//  - a sinistra ribalta X, cosi' cerchione e bulloni guardano verso l'esterno;
+//  - a destra ribalta Z, cosi' la scritta sullo pneumatico si legge nel verso giusto.
+var ruote = [
+    { x: 1.434, y: 0.673, z: 2.183, specchio: [-1, 1, 1] },   // 0: anteriore sinistra
+    { x: -1.396, y: 0.673, z: 2.183, specchio: [1, 1, -1] },  // 1: anteriore destra
+    { x: 1.434, y: 0.673, z: -1.489, specchio: [-1, 1, 1] },  // 2: posteriore sinistra
+    { x: -1.396, y: 0.673, z: -1.489, specchio: [1, 1, -1] }  // 3: posteriore destra
+];
+
+// Distanze lungo l'asse della ruota, rispetto al centro del cerchione
+var OFFSET_GOMMA = 0.081;
+var OFFSET_BULLONE = 0.069;
+var RAGGIO_BULLONI = 0.118;    // distanza dei bulloni dal centro della ruota
+var FASE_BULLONI = 45;         // angolo del primo foro (gradi)
+var ESTRAZIONE_MASSIMA = 0.4;  // quanto si sfila un bullone svitato
 
 // --- STRUTTURA DATI INTERATTIVA PER I BULLONI ---
 // Gestiamo le 4 ruote in modo indipendente. Ognuna ha 5 bulloni con il proprio stato.
@@ -26,35 +46,35 @@ var settings = {
 var statoBulloni = [
     // 0. Anteriore Sinistra
     [
-        { angolo: 0, estrazione: 0.0, hover: false },
-        { angolo: 72, estrazione: 0.0, hover: false },
-        { angolo: 144, estrazione: 0.0, hover: false },
-        { angolo: 216, estrazione: 0.0, hover: false },
-        { angolo: 288, estrazione: 0.0, hover: false }
+        { angolo: 0, svitato: false, estrazione: 0.0, hover: false },
+        { angolo: 72, svitato: false, estrazione: 0.0, hover: false },
+        { angolo: 144, svitato: false, estrazione: 0.0, hover: false },
+        { angolo: 216, svitato: false, estrazione: 0.0, hover: false },
+        { angolo: 288, svitato: false, estrazione: 0.0, hover: false }
     ],
     // 1. Anteriore Destra
     [
-        { angolo: 0, estrazione: 0.0, hover: false },
-        { angolo: 72, estrazione: 0.0, hover: false },
-        { angolo: 144, estrazione: 0.0, hover: false },
-        { angolo: 216, estrazione: 0.0, hover: false },
-        { angolo: 288, estrazione: 0.0, hover: false }
+        { angolo: 0, svitato: false, estrazione: 0.0, hover: false },
+        { angolo: 72, svitato: false, estrazione: 0.0, hover: false },
+        { angolo: 144, svitato: false, estrazione: 0.0, hover: false },
+        { angolo: 216, svitato: false, estrazione: 0.0, hover: false },
+        { angolo: 288, svitato: false, estrazione: 0.0, hover: false }
     ],
     // 2. Posteriore Sinistra
     [
-        { angolo: 0, estrazione: 0.0, hover: false },
-        { angolo: 72, estrazione: 0.0, hover: false },
-        { angolo: 144, estrazione: 0.0, hover: false },
-        { angolo: 216, estrazione: 0.0, hover: false },
-        { angolo: 288, estrazione: 0.0, hover: false }
+        { angolo: 0, svitato: false, estrazione: 0.0, hover: false },
+        { angolo: 72, svitato: false, estrazione: 0.0, hover: false },
+        { angolo: 144, svitato: false, estrazione: 0.0, hover: false },
+        { angolo: 216, svitato: false, estrazione: 0.0, hover: false },
+        { angolo: 288, svitato: false, estrazione: 0.0, hover: false }
     ],
     // 3. Posteriore Destra
     [
-        { angolo: 0, estrazione: 0.0, hover: false },
-        { angolo: 72, estrazione: 0.0, hover: false },
-        { angolo: 144, estrazione: 0.0, hover: false },
-        { angolo: 216, estrazione: 0.0, hover: false },
-        { angolo: 288, estrazione: 0.0, hover: false }
+        { angolo: 0, svitato: false, estrazione: 0.0, hover: false },
+        { angolo: 72, svitato: false, estrazione: 0.0, hover: false },
+        { angolo: 144, svitato: false, estrazione: 0.0, hover: false },
+        { angolo: 216, svitato: false, estrazione: 0.0, hover: false },
+        { angolo: 288, svitato: false, estrazione: 0.0, hover: false }
     ]
 ];
 
@@ -144,8 +164,10 @@ function loadScene() {
 
 function setupGUI() {
     var gui = new dat.GUI();
-    gui.add(settings, 'sollevaCric', 0, 5).name('Solleva Auto');
-    gui.add(settings, 'ruotaGomme', 0, 360).name('Gira Ruote');
+    gui.add(settings, 'sollevaCric', 0, 5).name('Solleva Auto').listen();
+    gui.add(settings, 'ruotaGomme', 0, 360).name('Gira Ruote').listen();
+    gui.add(settings, 'ruoteInMoto').name('Ruote in moto').listen();
+    gui.add({ bulloni: svitaRiavvitaTutti }, 'bulloni').name('Svita / riavvita tutti');
 
     var folderLuce = gui.addFolder('Posizione Luce');
     folderLuce.add(settings, 'luceX', -5, 5);
