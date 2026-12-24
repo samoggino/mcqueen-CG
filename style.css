@@ -1,0 +1,63 @@
+body {
+    margin: 0;
+    overflow: hidden;
+    background-color: #333;
+}
+
+canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    /* esclude la barra degli indirizzi sui telefoni */
+    touch-action: none;
+    /* i gesti sul canvas li gestisce l'applicazione, non il browser */
+}
+
+#loading {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    color: white;
+    font-family: sans-serif;
+}
+
+#indietro {
+    display: none;
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    min-height: 44px;
+    /* comodo da toccare con il dito */
+    padding: 0 16px;
+    border: 1px solid #2fa1d6;
+    border-radius: 6px;
+    background: #1a1a1a;
+    color: white;
+    font: 16px sans-serif;
+    cursor: pointer;
+}
+
+#comandi {
+    position: absolute;
+    left: 20px;
+    bottom: 20px;
+    color: white;
+    font: 13px/1.6 sans-serif;
+    pointer-events: none;
+}
+
+.con-touch {
+    display: none;
+}
+
+/* Il dispositivo principale e' un dito: mostra i comandi touch */
+@media (pointer: coarse) {
+    .con-mouse {
+        display: none;
+    }
+
+    .con-touch {
+        display: block;
+    }
+}

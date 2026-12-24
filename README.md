@@ -32,10 +32,12 @@ Il progetto deve arrivare a soddisfare tutte le richieste della [specifica](SPEC
 
 | Percorso | Contenuto |
 |---|---|
-| `index.html` | Pagina, canvas e shader GLSL (vertex e fragment) |
+| `index.html` | Pagina: canvas, pulsante e testo dei comandi |
+| `style.css` | Stile della pagina: canvas, pulsante e testo dei comandi |
 | `app.js` | Avvio: contesto WebGL, programma degli shader, caricamento della scena |
 | `src/scene.js` | Caricamento di mesh e texture, stato della scena, pannello di controllo |
 | `src/renderer.js` | Ciclo di rendering e matrici di trasformazione dei pezzi |
+| `src/shaders.js` | Shader GLSL (vertex e fragment) |
 | `src/camera.js` | Telecamera e input del puntatore |
 | `src/input.js` | Tastiera, selezione di bulloni e ruote, aggiornamento delle animazioni |
 | `lib/` | Librerie fornite dal corso (`webgl-utils`, `m4`, `glm_utils`, `dat.gui`) |

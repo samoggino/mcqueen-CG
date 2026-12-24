@@ -10,7 +10,7 @@ function main() {
     if (!gl) { alert("WebGL non supportato"); return }
 
     // Compila gli shader
-    program = webglUtils.createProgramFromScripts(gl, ["vertex-shader", "fragment-shader"]);
+    program = webglUtils.createProgramFromSources(gl, [vertexShaderSource, fragmentShaderSource]);
     gl.useProgram(program);
 
     // Abilita il test di profondita

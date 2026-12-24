@@ -5,63 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Pit Stop Simulator - Esame WebGL</title>
-    <style>
-        body {
-            margin: 0;
-            overflow: hidden;
-            background-color: #333;
-        }
-
-        canvas {
-            display: block;
-            width: 100vw;
-            height: 100vh;
-            height: 100dvh;       /* esclude la barra degli indirizzi sui telefoni */
-            touch-action: none;   /* i gesti sul canvas li gestisce l'applicazione, non il browser */
-        }
-
-        #loading {
-            position: absolute;
-            top: 20px;
-            left: 20px;
-            color: white;
-            font-family: sans-serif;
-        }
-
-        #indietro {
-            display: none;
-            position: absolute;
-            top: 12px;
-            left: 12px;
-            min-height: 44px;      /* comodo da toccare con il dito */
-            padding: 0 16px;
-            border: 1px solid #2fa1d6;
-            border-radius: 6px;
-            background: #1a1a1a;
-            color: white;
-            font: 16px sans-serif;
-            cursor: pointer;
-        }
-
-        #comandi {
-            position: absolute;
-            left: 20px;
-            bottom: 20px;
-            color: white;
-            font: 13px/1.6 sans-serif;
-            pointer-events: none;
-        }
-
-        .con-touch {
-            display: none;
-        }
-
-        /* Il dispositivo principale e' un dito: mostra i comandi touch */
-        @media (pointer: coarse) {
-            .con-mouse { display: none; }
-            .con-touch { display: block; }
-        }
-    </style>
+    <link rel="stylesheet" href="style.css">
 
     <script src="lib/webgl-utils.js"></script>
     <script src="lib/gl-matrix.js"></script>
@@ -69,60 +13,11 @@
     <script src="lib/glm_utils.js"></script>
     <script src="lib/dat.gui.js"></script>
 
+    <script src="src/shaders.js"></script>
     <script src="src/camera.js"></script>
     <script src="src/scene.js"></script>
     <script src="src/renderer.js"></script>
     <script src="src/input.js"></script>
-
-    <script id="vertex-shader" type="x-shader/x-vertex">
-        attribute vec4 a_position;
-        attribute vec3 a_normal;
-        attribute vec2 a_texcoord;
-
-        uniform mat4 u_matrix;       // Matrice combinata (Proiezione * Vista * Modello)
-        uniform mat4 u_worldMatrix;  // Solo Modello (per calcolare le luci)
-
-        varying vec2 v_texcoord;
-        varying vec3 v_normal;
-
-        void main() {
-            // Calcola la posizione sullo schermo
-            gl_Position = u_matrix * a_position;
-            
-            // Passa le texture coordinate al fragment shader
-            v_texcoord = a_texcoord;
-            
-            // Passa la normale orientata correttamente (semplificazione per scalature uniformi)
-            v_normal = mat3(u_worldMatrix) * a_normal; 
-        }
-    </script>
-
-    <script id="fragment-shader" type="x-shader/x-fragment">
-        precision mediump float;
-
-        varying vec2 v_texcoord;
-        varying vec3 v_normal;
-
-        uniform sampler2D u_texture;
-        uniform vec3 u_color;          // Colore Kd del materiale (bianco se c'e' la texture)
-        uniform vec3 u_lightDirection; // Direzione della luce (es. il sole)
-
-        void main() {
-            // Normalizza i vettori interpolati
-            vec3 normal = normalize(v_normal);
-            vec3 lightDir = normalize(u_lightDirection);
-            
-            // Calcolo illuminazione diffusa (Lambert) + Luce ambientale minima (0.3)
-            float light = max(dot(normal, lightDir), 0.0) + 0.3;
-
-            // Leggi il colore dal file .png
-            vec4 texColor = texture2D(u_texture, v_texcoord);
-            
-            // Moltiplica il colore per la luce calcolata
-            // Superfici opache: l'alfa del PNG va ignorato, altrimenti si vedrebbe lo sfondo della pagina
-            gl_FragColor = vec4(texColor.rgb * u_color * light, 1.0);
-        }
-    </script>
 
     <script src="app.js" defer></script>
 </head>
