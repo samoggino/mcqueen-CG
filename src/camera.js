@@ -8,10 +8,111 @@ var cameraTarget = [0, 0, 0]; // punto guardato
 
 // Riporta la telecamera alla vista iniziale
 function resetCamera() {
+    _animazione = null;
+    ruotaInquadrata = null;
+    mostraPulsanteIndietro(false);
     cameraTheta = 0.5;
     cameraPhi = 0.8;
     cameraRadius = 15;
     cameraTarget = [0, 0, 0];
+}
+
+// --- VISTA FRONTALE DI UNA RUOTA ---
+var ruotaInquadrata = null;   // indice della ruota inquadrata, o null
+var _vistaPrecedente = null;  // vista a cui tornare
+var _animazione = null;       // spostamento in corso: { da, a, t }, con t da 0 a 1
+
+function leggiVista() {
+    return { theta: cameraTheta, phi: cameraPhi, radius: cameraRadius, target: cameraTarget.slice() };
+}
+
+// Porta gradualmente la telecamera a una nuova vista
+function animaVerso(vista) {
+    var da = leggiVista();
+    // Toglie i giri interi, cosi' la telecamera ruota dalla parte piu' corta
+    da.theta -= Math.round((da.theta - vista.theta) / (2 * Math.PI)) * 2 * Math.PI;
+    _animazione = { da: da, a: vista, t: 0 };
+}
+
+// Chiamata a ogni fotogramma
+function aggiornaAnimazioneCamera(dt) {
+    if (!_animazione) return;
+    var an = _animazione;
+    an.t = Math.min(1, an.t + dt / 0.8);           // dura 0.8 secondi
+    var k = an.t * an.t * (3 - 2 * an.t);          // parte e arriva dolcemente
+    var mescola = function (x, y) { return x + (y - x) * k; };
+
+    cameraTheta = mescola(an.da.theta, an.a.theta);
+    cameraPhi = mescola(an.da.phi, an.a.phi);
+    cameraRadius = mescola(an.da.radius, an.a.radius);
+    for (var i = 0; i < 3; i++) cameraTarget[i] = mescola(an.da.target[i], an.a.target[i]);
+
+    if (an.t === 1) _animazione = null;
+}
+
+// Se l'utente muove la vista, il comando torna subito a lui
+function interrompiAnimazione() {
+    _animazione = null;
+}
+
+// Mette la telecamera sull'asse della ruota i, rivolta verso il suo centro
+function inquadraRuota(i) {
+    if (ruotaInquadrata === null) _vistaPrecedente = leggiVista();
+    ruotaInquadrata = i;
+    settings.ruoteInMoto = false;   // con la ruota ferma si possono svitare i bulloni
+    animaVerso(vistaInAsse(i));
+    mostraPulsanteIndietro(true);
+}
+
+function vistaInAsse(i) {
+    // Distanza a cui il cerchione riempie lo schermo: su un telefono in verticale conta la larghezza
+    var aspect = gl.canvas.clientWidth / gl.canvas.clientHeight;
+    var distanza = Math.max(1.4, 0.55 / (Math.tan(30 * Math.PI / 180) * Math.min(1, aspect)));
+
+    var r = ruote[i];
+    return {
+        theta: r.x > 0 ? Math.PI / 2 : -Math.PI / 2,   // l'asse della ruota e' parallelo a X
+        phi: Math.PI / 2,                              // alla stessa altezza del mozzo
+        radius: distanza,
+        target: [r.x, r.y + settings.sollevaCric, r.z]
+    };
+}
+
+// Vista di tre quarti, piu' lontana: mostra la ruota tolta e il passaruota vuoto
+function vistaRuotaTolta(i) {
+    var aspect = gl.canvas.clientWidth / gl.canvas.clientHeight;
+    var r = ruote[i];
+    var lato = r.x > 0 ? 1 : -1;
+    // Davanti per le ruote anteriori, dietro per le posteriori: l'altra ruota non copre la vista
+    var angolo = Math.PI / 2 + (r.z > 0 ? -0.7 : 0.7);
+    return {
+        theta: lato * angolo,
+        phi: 1.2,
+        radius: 3.2 / Math.min(1, aspect) + settings.sollevaCric,
+        target: [r.x + lato * DISTANZA_SMONTAGGIO / 2, r.y + settings.sollevaCric / 2, r.z]
+    };
+}
+
+function tornaIndietro() {
+    if (ruotaInquadrata === null) return;
+    ruotaInquadrata = null;
+    animaVerso(_vistaPrecedente);
+    mostraPulsanteIndietro(false);
+}
+
+function mostraPulsanteIndietro(visibile) {
+    document.getElementById('indietro').style.display = visibile ? 'block' : 'none';
+}
+
+// Se l'auto viene alzata mentre si guarda una ruota, la telecamera sale con lei
+var _ultimoCric = 0;
+function seguiCric() {
+    var dy = settings.sollevaCric - _ultimoCric;
+    _ultimoCric = settings.sollevaCric;
+    if (ruotaInquadrata === null || dy === 0) return;
+    if (statoRuote[ruotaInquadrata].fuori > 0) dy /= 2;   // resta a meta' tra l'auto e la ruota a terra
+    if (_animazione) _animazione.a.target[1] += dy;
+    else cameraTarget[1] += dy;
 }
 
 // Stato interno per il dragging
@@ -100,6 +201,7 @@ function setupCameraInput(canvas) {
     canvas.addEventListener('pointermove', function (e) {
         var p = _puntatori.get(e.pointerId);
         if (!p) return; // Se non stiamo trascinando, ignora il movimento
+        if (e.clientX !== p.x || e.clientY !== p.y) interrompiAnimazione();
 
         if (_puntatori.size === 2) {
             var prima = misuraDita();
@@ -129,6 +231,7 @@ function setupCameraInput(canvas) {
     // Lo zoom funziona nativamente con lo scorrimento a due dita dei touchpad moderni
     canvas.addEventListener('wheel', function (e) {
         e.preventDefault();
+        interrompiAnimazione();
         cameraRadius *= (1 + e.deltaY * 0.001);
         cameraRadius = Math.max(1, Math.min(100, cameraRadius));
     });

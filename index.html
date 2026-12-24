@@ -28,6 +28,21 @@
             font-family: sans-serif;
         }
 
+        #indietro {
+            display: none;
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            min-height: 44px;      /* comodo da toccare con il dito */
+            padding: 0 16px;
+            border: 1px solid #2fa1d6;
+            border-radius: 6px;
+            background: #1a1a1a;
+            color: white;
+            font: 16px sans-serif;
+            cursor: pointer;
+        }
+
         #comandi {
             position: absolute;
             left: 20px;
@@ -115,18 +130,23 @@
 <body>
     <div id="loading">Caricamento asset in corso...</div>
     <canvas id="glcanvas"></canvas>
+    <button id="indietro">&larr; Indietro</button>
     <div id="comandi">
         <div class="con-mouse">
             <b>Clic su un bullone</b>: svita / riavvita<br>
+            <b>Clic sul bullone centrale</b>: inquadra la ruota<br>
+            <b>Clic sulla ruota</b> senza bulloni: toglie / rimette<br>
             <b>B</b>: svita / riavvita tutti<br>
             <b>Spazio</b>: ruote in moto<br>
             <b>W / S</b>: alza / abbassa il cric<br>
             <b>Frecce</b> o trascinamento: ruota la vista<br>
             <b>+ / -</b> o rotella: zoom<br>
-            <b>R</b>: vista iniziale
+            <b>Esc</b>: esci dalla ruota &nbsp; <b>R</b>: vista iniziale
         </div>
         <div class="con-touch">
             <b>Tocco su un bullone</b>: svita / riavvita<br>
+            <b>Tocco sul centro della ruota</b>: la inquadra<br>
+            <b>Tocco sulla ruota</b> senza bulloni: toglie / rimette<br>
             <b>Un dito</b>: ruota la vista<br>
             <b>Due dita</b>: zoom e spostamento<br>
             Cric, ruote e luce: <b>Open Controls</b>

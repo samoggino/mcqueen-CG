@@ -2,10 +2,23 @@
 
 // Matrice modello di una ruota: posizione, rotolamento e infine giro verso l'esterno (il primo applicato ai vertici)
 function getMatriceRuota(i) {
-    var r = ruote[i];
-    var mat = m4.translation(r.x, r.y + settings.sollevaCric, r.z);
-    mat = m4.xRotate(mat, settings.ruotaGomme * Math.PI / 180);
+    var r = ruote[i], stato = statoRuote[i];
+
+    // Una ruota tolta si sfila lungo il suo asse (X) verso l'esterno, poi scende a terra:
+    // da quel momento non segue piu' il cric
+    var k = stato.fuori * stato.fuori * (3 - 2 * stato.fuori);   // parte e arriva dolcemente
+    var x = r.x + (r.x > 0 ? 1 : -1) * DISTANZA_SMONTAGGIO * k;
+    var y = r.y + (stato.fuori === 1 ? stato.quota : settings.sollevaCric);
+
+    var mat = m4.translation(x, y, r.z);
+    mat = m4.xRotate(mat, angoloRuota(i) * Math.PI / 180);
     return m4.yRotate(mat, r.giro);
+}
+
+// Rotazione della ruota in gradi: quando e' smontata non gira con le altre
+function angoloRuota(i) {
+    var stato = statoRuote[i];
+    return stato.fuori > 0 ? stato.angoloFermo : settings.ruotaGomme + stato.sfasamento;
 }
 
 // Matrice modello di un bullone: parte da quella della ruota, cosi' gira insieme ad essa

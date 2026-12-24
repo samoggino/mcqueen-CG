@@ -83,6 +83,17 @@ var statoBulloni = [
     ]
 ];
 
+// --- STATO DELLE RUOTE ---
+var RAGGIO_RUOTA = 0.69;
+var DISTANZA_SMONTAGGIO = 1.1;  // quanto si allontana dall'auto una ruota tolta
+
+// tolta: posizione richiesta; fuori: da 0 (montata) a 1 (sfilata del tutto);
+// quota: altezza da terra di una ruota sfilata; angoloFermo: rotazione mentre e' smontata;
+// sfasamento: differenza di rotazione dalle altre ruote, se nel frattempo quelle hanno girato
+var statoRuote = ruote.map(function () {
+    return { tolta: false, fuori: 0, quota: 0, angoloFermo: 0, sfasamento: 0 };
+});
+
 // --- CARICAMENTO ASSET ---
 // capovolgi: true se le coordinate V del file OBJ partono dal basso dell'immagine.
 // WebGL mette la prima riga del PNG (quella in alto) a V = 0, quindi in quel caso va ribaltata.
