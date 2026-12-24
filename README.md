@@ -39,6 +39,7 @@ Il progetto deve arrivare a soddisfare tutte le richieste della [specifica](SPEC
 | `src/renderer.js` | Ciclo di rendering e matrici di trasformazione dei pezzi |
 | `src/shaders.js` | Shader GLSL (vertex e fragment) |
 | `src/camera.js` | Telecamera e input del puntatore |
+| `src/collisioni.js` | Impedisce alla telecamera di entrare nell'auto |
 | `src/input.js` | Tastiera, selezione di bulloni e ruote, aggiornamento delle animazioni |
 | `lib/` | Librerie fornite dal corso (`webgl-utils`, `m4`, `glm_utils`, `dat.gui`) |
 | `blender/` | File Blender, modelli OBJ esportati e texture |

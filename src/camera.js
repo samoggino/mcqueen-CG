@@ -3,7 +3,8 @@
 // --- TELECAMERA (stile Blender adattato per Web) ---
 var cameraTheta = 0.5;      // angolo orizzontale (radians)
 var cameraPhi = 0.8;        // angolo verticale (radians)
-var cameraRadius = 15;      // distanza dal target
+var cameraRadius = 15;      // distanza dal target richiesta
+var cameraDistanza = 15;    // distanza effettiva: vedi limitaCamera() in collisioni.js
 var cameraTarget = [0, 0, 0]; // punto guardato
 
 // Riporta la telecamera alla vista iniziale
@@ -13,7 +14,7 @@ function resetCamera() {
     mostraPulsanteIndietro(false);
     cameraTheta = 0.5;
     cameraPhi = 0.8;
-    cameraRadius = 15;
+    cameraRadius = cameraDistanza = 15;
     cameraTarget = [0, 0, 0];
 }
 
@@ -23,7 +24,7 @@ var _vistaPrecedente = null;  // vista a cui tornare
 var _animazione = null;       // spostamento in corso: { da, a, t }, con t da 0 a 1
 
 function leggiVista() {
-    return { theta: cameraTheta, phi: cameraPhi, radius: cameraRadius, target: cameraTarget.slice() };
+    return { theta: cameraTheta, phi: cameraPhi, radius: cameraDistanza, target: cameraTarget.slice() };
 }
 
 // Porta gradualmente la telecamera a una nuova vista
@@ -118,13 +119,30 @@ function seguiCric() {
 // Stato interno per il dragging
 var _camState = null;       // 'orbit', 'pan' o null
 
+// Direzione (di modulo 1) dal punto guardato alla telecamera, dalle coordinate sferiche
+function direzioneCamera() {
+    return [
+        Math.sin(cameraTheta) * Math.sin(cameraPhi),
+        Math.cos(cameraPhi),
+        Math.cos(cameraTheta) * Math.sin(cameraPhi)
+    ];
+}
+
 // Restituisce la posizione della telecamera nello spazio 3D
 function getCameraPosition() {
+    var dir = direzioneCamera();
     return [
-        cameraTarget[0] + Math.sin(cameraTheta) * Math.sin(cameraPhi) * cameraRadius,
-        cameraTarget[1] + Math.cos(cameraPhi) * cameraRadius,
-        cameraTarget[2] + Math.cos(cameraTheta) * Math.sin(cameraPhi) * cameraRadius
+        cameraTarget[0] + dir[0] * cameraDistanza,
+        cameraTarget[1] + dir[1] * cameraDistanza,
+        cameraTarget[2] + dir[2] * cameraDistanza
     ];
+}
+
+// Moltiplica la distanza della telecamera, tra 1 e 100. Parte dalla distanza effettiva, cosi'
+// dopo essersi fermata contro l'auto la telecamera si allontana subito
+function zoomCamera(fattore) {
+    cameraRadius = Math.max(1, Math.min(100, cameraDistanza * fattore));
+    limitaCamera();
 }
 
 // Calcola la viewProjectionMatrix (proiezione * vista)
@@ -147,12 +165,8 @@ var _gestoMultiplo = false;   // true se il gesto in corso ha usato almeno due d
 
 // Sposta il punto guardato lungo gli assi dello schermo
 function panCamera(deltaX, deltaY) {
-    var factor = cameraRadius * 0.002;
-    var forward = [
-        Math.sin(cameraTheta) * Math.sin(cameraPhi),
-        Math.cos(cameraPhi),
-        Math.cos(cameraTheta) * Math.sin(cameraPhi)
-    ];
+    var factor = cameraDistanza * 0.002;
+    var forward = direzioneCamera();
     var right = Normalize(Cross(forward, [0, 1, 0]));
     var up = Cross(right, forward);
     cameraTarget[0] += (right[0] * deltaX + up[0] * deltaY) * factor;
@@ -209,7 +223,7 @@ function setupCameraInput(canvas) {
             p.y = e.clientY;
             var dopo = misuraDita();
             // Dita che si allontanano: la telecamera si avvicina in proporzione
-            cameraRadius = Math.max(1, Math.min(100, cameraRadius * prima.distanza / dopo.distanza));
+            zoomCamera(prima.distanza / dopo.distanza);
             panCamera(dopo.x - prima.x, dopo.y - prima.y);
             return;
         }
@@ -232,8 +246,7 @@ function setupCameraInput(canvas) {
     canvas.addEventListener('wheel', function (e) {
         e.preventDefault();
         interrompiAnimazione();
-        cameraRadius *= (1 + e.deltaY * 0.001);
-        cameraRadius = Math.max(1, Math.min(100, cameraRadius));
+        zoomCamera(1 + e.deltaY * 0.001);
     });
 
     // Evita l'apertura del menu contestuale se si usano click alternativi

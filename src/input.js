@@ -39,8 +39,8 @@ function aggiornaScena(dt) {
     if (_tasti['arrowright']) cameraTheta += 1.5 * dt;
     if (_tasti['arrowup']) cameraPhi = Math.max(0.1, cameraPhi - 1.5 * dt);
     if (_tasti['arrowdown']) cameraPhi = Math.min(Math.PI - 0.1, cameraPhi + 1.5 * dt);
-    if (_tasti['+'] || _tasti['=']) cameraRadius = Math.max(1, cameraRadius * (1 - dt));
-    if (_tasti['-']) cameraRadius = Math.min(100, cameraRadius * (1 + dt));
+    if (_tasti['+'] || _tasti['=']) zoomCamera(1 - dt);
+    if (_tasti['-']) zoomCamera(1 + dt);
 
     // Cric
     if (_tasti['w']) settings.sollevaCric = Math.min(5, settings.sollevaCric + 1.5 * dt);
@@ -63,6 +63,9 @@ function aggiornaScena(dt) {
         }
         aggiornaRuota(i, dt);
     }
+
+    // Per ultima, quando auto, ruote e vista sono nella posizione definitiva del fotogramma
+    limitaCamera();
 }
 
 // --- SMONTAGGIO DELLE RUOTE ---
