@@ -89,6 +89,7 @@
         varying vec3 v_normal;
 
         uniform sampler2D u_texture;
+        uniform vec3 u_color;          // Colore Kd del materiale (bianco se c'e' la texture)
         uniform vec3 u_lightDirection; // Direzione della luce (es. il sole)
 
         void main() {
@@ -103,7 +104,8 @@
             vec4 texColor = texture2D(u_texture, v_texcoord);
             
             // Moltiplica il colore per la luce calcolata
-            gl_FragColor = vec4(texColor.rgb * light, texColor.a);
+            // Superfici opache: l'alfa del PNG va ignorato, altrimenti si vedrebbe lo sfondo della pagina
+            gl_FragColor = vec4(texColor.rgb * u_color * light, 1.0);
         }
     </script>
 

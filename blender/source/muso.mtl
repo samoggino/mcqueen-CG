@@ -1,0 +1,25 @@
+# Muso e bocca. Kd di denti e interno e' scuro perche' nella scena
+# non ci sono ombre: riproduce il buio dentro la bocca
+
+newmtl mcq_body.002
+Ns 0.000000
+Ka 1.000000 1.000000 1.000000
+Kd 0.800000 0.800000 0.800000
+Ks 0.000000 0.000000 0.000000
+illum 1
+map_Kd ../textures/Mainbodycoloras1.png
+
+newmtl denti
+Ns 0.000000
+Ka 1.000000 1.000000 1.000000
+Kd 0.220000 0.220000 0.220000
+Ks 0.000000 0.000000 0.000000
+illum 1
+
+newmtl interno_bocca
+Ns 0.000000
+Ka 1.000000 1.000000 1.000000
+Kd 0.100000 0.020000 0.020000
+Ks 0.000000 0.000000 0.000000
+illum 1
+

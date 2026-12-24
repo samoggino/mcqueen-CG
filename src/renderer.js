@@ -1,11 +1,11 @@
 "use strict";
 
-// Matrice modello di una ruota: posizione, rotolamento e infine specchio (il primo applicato ai vertici)
+// Matrice modello di una ruota: posizione, rotolamento e infine giro verso l'esterno (il primo applicato ai vertici)
 function getMatriceRuota(i) {
     var r = ruote[i];
     var mat = m4.translation(r.x, r.y + settings.sollevaCric, r.z);
     mat = m4.xRotate(mat, settings.ruotaGomme * Math.PI / 180);
-    return m4.scale(mat, r.specchio[0], r.specchio[1], r.specchio[2]);
+    return m4.yRotate(mat, r.giro);
 }
 
 // Matrice modello di un bullone: parte da quella della ruota, cosi' gira insieme ad essa
@@ -31,7 +31,8 @@ function render(time) {
     _ultimoTempo = time;
     aggiornaScena(dt);
 
-    webglUtils.resizeCanvasToDisplaySize(gl.canvas);
+    // Sui telefoni un pixel CSS vale 2-3 pixel reali: senza il fattore l'immagine e' sgranata
+    webglUtils.resizeCanvasToDisplaySize(gl.canvas, Math.min(window.devicePixelRatio || 1, 2));
     gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
 
     gl.clearColor(0.2, 0.2, 0.2, 1.0);
@@ -42,6 +43,7 @@ function render(time) {
     var u_worldLoc = gl.getUniformLocation(program, "u_worldMatrix");
     var u_lightDirLoc = gl.getUniformLocation(program, "u_lightDirection");
     var u_textureLoc = gl.getUniformLocation(program, "u_texture");
+    var u_colorLoc = gl.getUniformLocation(program, "u_color");
 
     gl.uniform3f(u_lightDirLoc, settings.luceX, settings.luceY, settings.luceZ);
 
@@ -60,7 +62,9 @@ function render(time) {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, textureCarrozzeria);
     gl.uniform1i(u_textureLoc, 0);
+    gl.uniform3f(u_colorLoc, 1, 1, 1); // bianco: il colore della texture resta invariato
     glm.drawMesh(gl, meshCarrozzeria, program);
+    glm.drawMesh(gl, meshMuso, program);
 
     // Occhi: stesse matrici della carrozzeria, texture diversa
     gl.bindTexture(gl.TEXTURE_2D, textureOcchi);
@@ -71,6 +75,14 @@ function render(time) {
     gl.uniformMatrix4fv(u_worldLoc, false, carrozzeriaMatrix);
     gl.bindTexture(gl.TEXTURE_2D, textureFondo);
     glm.drawMesh(gl, meshFondo, program);
+
+    // Parti di scocca, muso e fondo senza texture: colore Kd del materiale
+    gl.bindTexture(gl.TEXTURE_2D, textureBianca);
+    partiColorate.forEach(function (parte) {
+        gl.uniform3fv(u_colorLoc, parte.colore);
+        glm.drawMesh(gl, parte.mesh, program);
+    });
+    gl.uniform3f(u_colorLoc, 1, 1, 1);
 
     // --- 3. RUOTE E BULLONI ---
     for (var i = 0; i < ruote.length; i++) {

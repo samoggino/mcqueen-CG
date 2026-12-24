@@ -7,7 +7,7 @@ Applicazione 3D interattiva in **WebGL**, scritta in JavaScript e GLSL senza mot
 
 ## Cosa c'è
 
-- Un modello di Saetta McQueen, **diviso in Blender** in più mesh (carrozzeria, fondo, pneumatico,
+- Un modello di Saetta McQueen, **diviso in Blender** in più mesh (carrozzeria, muso, fondo, pneumatico,
   cerchione, bullone) e caricato da file **OBJ**.
 - Le quattro ruote sono istanze della stessa mesh, ognuna con i suoi **5 bulloni**.
 - **Texture** su tutti i pezzi e illuminazione con una **luce direzionale** negli shader.

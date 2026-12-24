@@ -3,14 +3,19 @@
 // --- STATO DELLA SCENA ---
 var meshCarrozzeria = null, textureCarrozzeria = null;
 var meshOcchi = null, textureOcchi = null;
+var meshMuso = null;                          // usa la texture della carrozzeria
 var meshFondo = null, textureFondo = null;
+
+// Parti senza texture della carrozzeria: elenco di { mesh, colore }, con il colore Kd del file MTL
+var partiColorate = [];
+var textureBianca = null;
 
 // Componenti della ruota sdoppiate + Bullone singolo
 var meshRuotaGomma = null, textureRuotaGomma = null;
 var meshRuotaCerchio = null, textureRuotaCerchio = null;
 var meshBullone = null, textureBullone = null;
 
-// Contatore degli asset caricati (6 in totale)
+// Contatore degli asset caricati (7 in totale)
 var _assetsLoaded = 0;
 
 var settings = {
@@ -24,14 +29,13 @@ var settings = {
 
 // --- POSIZIONE DELLE RUOTE ---
 // Centri dei passaruota, presi dal modello originale (mcforepxort1.obj).
-// La ruota esportata da Blender ha il lato esterno verso -X. Lo specchio la adatta ai due lati:
-//  - a sinistra ribalta X, cosi' cerchione e bulloni guardano verso l'esterno;
-//  - a destra ribalta Z, cosi' la scritta sullo pneumatico si legge nel verso giusto.
+// La ruota esportata da Blender ha il lato esterno verso -X, giusto per il lato destro.
+// A sinistra va girata di 180 gradi attorno a Y, cosi' cerchione e bulloni guardano verso l'esterno.
 var ruote = [
-    { x: 1.434, y: 0.673, z: 2.183, specchio: [-1, 1, 1] },   // 0: anteriore sinistra
-    { x: -1.396, y: 0.673, z: 2.183, specchio: [1, 1, -1] },  // 1: anteriore destra
-    { x: 1.434, y: 0.673, z: -1.489, specchio: [-1, 1, 1] },  // 2: posteriore sinistra
-    { x: -1.396, y: 0.673, z: -1.489, specchio: [1, 1, -1] }  // 3: posteriore destra
+    { x: 1.434, y: 0.673, z: 2.183, giro: Math.PI },   // 0: anteriore sinistra
+    { x: -1.396, y: 0.673, z: 2.183, giro: 0 },  // 1: anteriore destra
+    { x: 1.434, y: 0.673, z: -1.489, giro: Math.PI },  // 2: posteriore sinistra
+    { x: -1.396, y: 0.673, z: -1.489, giro: 0 }  // 3: posteriore destra
 ];
 
 // Distanze lungo l'asse della ruota, rispetto al centro del cerchione
@@ -106,8 +110,9 @@ function loadObjAndTexture(objUrl, imgUrl, capovolgi, callback) {
     });
 }
 
-// Sposta in una nuova mesh le facce che usano un certo materiale, per dare loro un'altra texture.
+// Sposta in una nuova mesh le facce che usano un certo materiale, per disegnarle in modo diverso.
 // I vertici restano condivisi. La faccia 0 e' un segnaposto: glm conta le facce da 1.
+// Dopo l'ultima separazione vanno ricreati i buffer della mesh di partenza.
 function separaMateriale(mesh, nomeMateriale) {
     var usaMateriale = function (face, i) {
         return i > 0 && mesh.materials[face.material].name === nomeMateriale;
@@ -120,21 +125,41 @@ function separaMateriale(mesh, nomeMateriale) {
     mesh.face = mesh.face.filter(function (face, i) { return !usaMateriale(face, i); });
     mesh.nface = mesh.face.length - 1;
 
-    // Ricrea i buffer delle due mesh con le facce aggiornate
-    glm.initMeshBuffers(gl, mesh);
     glm.initMeshBuffers(gl, nuova);
     return nuova;
 }
 
+// Separa le facce dei materiali che nel file MTL non hanno una texture (map_Kd):
+// vanno disegnate con il loro colore diffuso Kd
+function separaPartiColorate(mesh) {
+    mesh.materials.forEach(function (materiale) {
+        if (materiale.name === 'default' || materiale.parameter.has('map_Kd')) return;
+        partiColorate.push({
+            mesh: separaMateriale(mesh, materiale.name),
+            colore: materiale.parameter.get('Kd')
+        });
+    });
+}
+
+// Texture bianca di un solo pixel: moltiplicata per il colore Kd da' il colore stesso
+function creaTextureBianca() {
+    var texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
+    return texture;
+}
+
 function checkIfReady() {
     _assetsLoaded++;
-    if (_assetsLoaded >= 6) { // Attende i 5 file OBJ e la texture degli occhi
+    if (_assetsLoaded >= 7) { // Attende i 6 file OBJ e la texture degli occhi
         document.getElementById("loading").style.display = "none";
         requestAnimationFrame(render);
     }
 }
 
 function loadScene() {
+    textureBianca = creaTextureBianca();
+
     // 1. Scocca
     loadObjAndTexture(
         'blender/source/scocca.obj',
@@ -144,6 +169,8 @@ function loadScene() {
             meshCarrozzeria = mesh;
             textureCarrozzeria = tex;
             meshOcchi = separaMateriale(mesh, 'mcq_eye.001');
+            separaPartiColorate(mesh);
+            glm.initMeshBuffers(gl, mesh);
             checkIfReady();
         }
     );
@@ -151,6 +178,14 @@ function loadScene() {
     // Occhi (sul parabrezza): fanno parte della scocca ma hanno una texture propria
     loadTexture('blender/textures/Maineyespaint.png', true, function (tex) {
         textureOcchi = tex;
+        checkIfReady();
+    });
+
+    // Muso e bocca: mesh originale, perche' la versione semplificata della scocca li rovinava
+    glm.loadOBJ('blender/source/muso.obj', function (mesh) {
+        meshMuso = mesh;
+        separaPartiColorate(mesh);  // denti e interno della bocca
+        glm.initMeshBuffers(gl, mesh);
         checkIfReady();
     });
 
@@ -162,6 +197,8 @@ function loadScene() {
         function (mesh, tex) {
             meshFondo = mesh;
             textureFondo = tex;
+            separaPartiColorate(mesh);
+            glm.initMeshBuffers(gl, mesh);
             checkIfReady();
         }
     );
@@ -169,7 +206,7 @@ function loadScene() {
     // 3. Pneumatico (Gomma)
     loadObjAndTexture(
         'blender/source/pneumatico.obj',
-        'blender/textures/Maintyrepaint.png',
+        'blender/textures/mcqueentyrelycolor-1.png',
         false,
         function (mesh, tex) {
             meshRuotaGomma = mesh;

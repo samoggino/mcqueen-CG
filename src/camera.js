@@ -30,7 +30,8 @@ function getCameraPosition() {
 function getViewProjectionMatrix(gl) {
     var fov = 60 * Math.PI / 180;
     var aspect = gl.canvas.clientWidth / gl.canvas.clientHeight;
-    var projectionMatrix = m4.perspective(fov, aspect, 1, 2000);
+    // Piano near vicino, cosi' lo zoom ravvicinato non taglia la carrozzeria
+    var projectionMatrix = m4.perspective(fov, aspect, 0.1, 200);
 
     var cameraPosition = getCameraPosition();
     var cameraMatrix = m4.lookAt(cameraPosition, cameraTarget, [0, 1, 0]);
