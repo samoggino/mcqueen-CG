@@ -1,0 +1,11 @@
+services:
+  mcqueen:
+    build: .
+    container_name: mcqueen
+    restart: unless-stopped
+    ports:
+      - "8090:80"   # http://localhost:8090, usata anche da tsdproxy per raggiungere il container
+    labels:
+      tsdproxy.enable: "true"
+      tsdproxy.name: "mcqueen"                # https://mcqueen.<tailnet>.ts.net
+      tsdproxy.port.1: "443/https:80/http"

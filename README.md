@@ -48,3 +48,13 @@ python3 -m http.server
 ```
 
 e poi si apre http://localhost:8000 in Chrome.
+
+### Con Docker
+
+```sh
+docker compose up -d --build
+```
+
+e poi si apre http://localhost:8090. Le etichette in `compose.yaml` lo pubblicano anche sulla rete Tailscale
+tramite [TSDProxy](https://github.com/almeidapaulopt/tsdproxy), con il nome `mcqueen`. Dopo una modifica al
+codice si ripete lo stesso comando.

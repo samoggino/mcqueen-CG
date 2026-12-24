@@ -1,0 +1,11 @@
+# File che non servono al sito
+.git
+.dockerignore
+Dockerfile
+compose.yaml
+*.md
+
+# Sorgenti Blender ed esportazioni non usate dall'applicazione
+**/*.blend
+**/*.blend1
+blender/source/mcforepxort1.*
